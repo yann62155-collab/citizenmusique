@@ -19,6 +19,8 @@ import java.text.Normalizer;
 import java.util.Comparator;
 import java.util.List;
 import java.util.function.IntConsumer;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** Pupitre de la harpe : coller un lien, gérer la file, régler le volume. */
 public class HarpeScreen extends Screen {
@@ -32,7 +34,7 @@ public class HarpeScreen extends Screen {
     private EditBox champ;
     private Button ajouter, pause, suivant, arreter, boucle, verrou;
     private String saisie = "";
-    private String etat = "Chanson du royaume, ou lien YouTube, Spotify, Deezer";
+    private String etat = "Colle un lien : site du royaume, YouTube, Spotify, Deezer";
     private boolean etatErreur;
     private boolean recherche;
     private int defilement;
@@ -97,8 +99,7 @@ public class HarpeScreen extends Screen {
                 CitizenMusique.LOG.warn("Musiques du royaume indisponibles : {}", MoteurAudio.detail(e));
                 if (royaume.isEmpty()) voirRoyaume = false;
             } else {
-                royaume = l.stream().sorted(Comparator.comparing((MoteurAudio.Piste p) -> p.dossier().toLowerCase())
-                        .thenComparing(p -> p.morceau().titre().toLowerCase())).toList();
+                royaume = trier(l);
             }
         }));
     }
@@ -118,6 +119,38 @@ public class HarpeScreen extends Screen {
         return voirRoyaume ? pistes().size() : h.file().size();
     }
 
+    /** Identifiant du morceau si le texte est un lien « Copier le lien » du site du royaume, sinon null. */
+    private static String lienDuSite(String texte) {
+        String hote = Config.SITE.get().replaceFirst("(?i)^https?://(www\\.)?", "").replaceAll("/+$", "");
+        if (hote.isBlank()) return null;
+        Matcher m = Pattern.compile("(?i)^(?:https?://)?(?:www\\.)?" + Pattern.quote(hote) + "/musiques/([\\w-]{11})(?:\\.mp3)?/?$").matcher(texte);
+        return m.matches() ? m.group(1) : null;
+    }
+
+    /** La liste est relue à chaque fois : un morceau déposé à l'instant marche tout de suite. */
+    private void ajouterLienDuSite(String id) {
+        if (recherche) return;
+        recherche = true;
+        dire("Recherche sur le site du royaume…", false);
+        MoteurAudio.bibliotheque(Config.SITE.get()).whenComplete((l, e) -> minecraft.execute(() -> {
+            recherche = false;
+            if (e != null) {
+                dire(MoteurAudio.message(e), true);
+                return;
+            }
+            royaume = trier(l);
+            royaume.stream().filter(p -> p.morceau().id().equals(id)).findFirst().ifPresentOrElse(p -> {
+                ajouterPiste(p);
+                champ.setValue("");
+            }, () -> dire("Ce morceau n'est plus sur le site.", true));
+        }));
+    }
+
+    private static List<MoteurAudio.Piste> trier(List<MoteurAudio.Piste> l) {
+        return l.stream().sorted(Comparator.comparing((MoteurAudio.Piste p) -> p.dossier().toLowerCase())
+                .thenComparing(p -> p.morceau().titre().toLowerCase())).toList();
+    }
+
     private void ajouterPiste(MoteurAudio.Piste p) {
         HarpeBlockEntity h = harpe();
         if (h == null || !h.peutPiloter(minecraft.player)) return;
@@ -127,6 +160,11 @@ public class HarpeScreen extends Screen {
 
     private void ajouter() {
         String texte = saisie.strip();
+        String idSite = lienDuSite(texte);
+        if (idSite != null) {
+            ajouterLienDuSite(idSite);
+            return;
+        }
         if (!texte.isEmpty() && !texte.startsWith("http") && !pistes().isEmpty()) { // d'abord les musiques du royaume
             ajouterPiste(pistes().get(0));
             champ.setValue("");

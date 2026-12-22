@@ -41,7 +41,7 @@ sleep 12; import -window root essai/1_harpe.png
 sleep 22; import -window root essai/2_harpe.png
 xdotool mousemove 640 400; W=$(xdotool search --name Minecraft | head -1); [ -n "$W" ] && xdotool windowfocus $W
 xdotool click 3; sleep 6; import -window root essai/3_pupitre.png
-xdotool type --delay 60 'taverne'; sleep 1; xdotool key Return; sleep 3; xdotool mousemove 777 547 click 1; sleep 2; import -window root essai/4_recherche.png
+xdotool type --delay 60 'http://127.0.0.1:8099/musiques/AAAAAAAAAAA.mp3'; sleep 1; xdotool key Return; sleep 4; import -window root essai/4_recherche.png
 echo '=== client'; grep -iE 'citizenmusique|citizen musique|crash|Exception|Dev joined|sound' essai/client.log | head -60
 mogrify -crop 854x480+213+160 +repage essai/*.png; montage essai/*.png -tile 2x2 -geometry 854x480+2+2 -quality 78 essai/planche.jpg; echo IMG_DEBUT; base64 -w 4000 essai/planche.jpg; echo IMG_FIN
 cp -r run/crash-reports essai/ 2>/dev/null; pkill -KILL java; true

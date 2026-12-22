@@ -16,6 +16,8 @@ un clic les ajoute, et le champ du haut filtre la liste. C'est la source la plus
 
 On peut aussi coller :
 
+- le lien donné par le site (bouton **Copier le lien**), utilisable aussitôt, sans redémarrage ;
+
 - un lien **YouTube** (vidéo ou playlist) ;
 - un lien **Spotify** ou **Deezer** (titre, album ou playlist) ;
 - ou simplement le nom d'une chanson.
