@@ -59,7 +59,7 @@ public final class Moteur implements BiFunction<String, Object[], Object> {
     private record Fiche(String titre, String artiste, long dureeMs) {}
 
     private final AudioPlayerManager lecteurs = new DefaultAudioPlayerManager();
-    private final HttpClient http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).connectTimeout(Duration.ofSeconds(10)).build();
+    private final HttpClient http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).followRedirects(HttpClient.Redirect.NORMAL).connectTimeout(Duration.ofSeconds(10)).build();
     private final ExecutorService recherches = Executors.newFixedThreadPool(4, r -> {
         Thread t = new Thread(r, "CitizenMusique-recherche");
         t.setDaemon(true);
@@ -91,7 +91,7 @@ public final class Moteur implements BiFunction<String, Object[], Object> {
         } catch (FriendlyException e) {
             throw new IllegalStateException(francais(e), e);
         } catch (IOException e) {
-            throw new IllegalStateException("Le site de musique ne répond pas", e);
+            throw new IllegalStateException("Le site de musique ne répond pas\n" + e, e);
         } catch (InterruptedException e) {
             fil.interrupt();
             throw new IllegalStateException("Recherche interrompue", e);

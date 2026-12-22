@@ -22,7 +22,7 @@ mkdir -p faux/api faux/musiques config run/config
 ffmpeg -y -loglevel error -f lavfi -i "sine=f=330:d=120" -af tremolo -b:a 192k faux/musiques/AAAAAAAAAAA.mp3
 echo '{"morceaux":[{"id":"AAAAAAAAAAA","titre":"La Taverne du Dragon","artiste":"Barde de Citizen","dossier":"Taverne","duree":120000},{"id":"BBBBBBBBBBB","titre":"Fichier disparu","artiste":"","dossier":"Château","duree":60000}]}' > faux/api/musiques.php
 (cd faux && python3 -m http.server 8099 > /dev/null 2>&1) &
-echo 'site = "http://localhost:8099"' > run/config/citizenmusique-server.toml
+echo 'site = "http://127.0.0.1:8099"' > run/config/citizenmusique-server.toml
 echo eula=true > run/eula.txt
 printf 'level-type=minecraft\\:flat\ngamemode=creative\nonline-mode=false\nspawn-protection=0\n' > run/server.properties
 printf 'onboardAccessibility:false\ntutorialStep:none\npauseOnLostFocus:false\nskipMultiplayerWarning:true\nguiScale:2\nrenderDistance:4\n' > run/options.txt
