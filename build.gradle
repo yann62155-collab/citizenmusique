@@ -27,6 +27,7 @@ neoForge {
     runs {
         client { client() }
         server { server(); programArguments.add('--nogui') }
+        essai { client(); programArguments.addAll('--quickPlaySingleplayer', 'essai') }
     }
     mods {
         "${mod_id}" { sourceSet sourceSets.main }
