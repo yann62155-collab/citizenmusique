@@ -25,7 +25,7 @@ public class HarpeScreen extends Screen {
 
     private static final int NOIR = 0xFF15110D, OR = 0xFFB8933F, OR_CLAIR = 0xFFE3C27A, ROUGE = 0xFF6E1A1A;
     private static final int PARCHEMIN = 0xFFE6D5AC, PARCHEMIN_SOMBRE = 0xFFC9B27E, ENCRE = 0xFF3B2A1A, ERREUR = 0xFFE07060;
-    private static final int L = 320, H = 246, LIGNES = 5, HAUT_LIGNE = 12;
+    private static final int L = 320, H = 236, LIGNES = 5, HAUT_LIGNE = 11;
 
     private final BlockPos pos;
     private int x0, y0;
