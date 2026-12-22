@@ -56,6 +56,11 @@ public class HarpeBlock extends BaseEntityBlock {
             {8.8, 11, 5.3, 14.8, 15, 10.7},
             {11.2, 15, 5.6, 16.9, 19, 10.4},
             {13.7, 19, 6.0, 18.6, 24, 10.0},
+            {2.7, 3.3, 7.5, 4.0, 7, 8.5},         // plan des cordes, pour pouvoir cliquer dessus
+            {2.7, 7, 7.5, 6.3, 11, 8.5},
+            {2.7, 11, 7.5, 8.8, 15, 8.5},
+            {2.7, 15, 7.5, 11.2, 19, 8.5},
+            {2.7, 19, 7.5, 13.7, 24, 8.5},
     };
     private static final VoxelShape[] BAS = new VoxelShape[4];
     private static final VoxelShape[] HAUT = new VoxelShape[4];
