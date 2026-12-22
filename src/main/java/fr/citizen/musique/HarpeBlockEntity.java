@@ -1,5 +1,6 @@
 package fr.citizen.musique;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -8,14 +9,18 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -40,6 +45,8 @@ public class HarpeBlockEntity extends BlockEntity {
     private int serie;
     private int rayon = 32;
 
+    /** Joueurs qui n'arrivent pas à lire le morceau en cours. */
+    private final Set<UUID> echecs = new HashSet<>();
     private long horloge;
     private int ticks;
     /** Côté joueur : moment de réception du dernier état. */
@@ -105,7 +112,22 @@ public class HarpeBlockEntity extends BlockEntity {
         positionMs = -PREPARATION_MS;
         pause = false;
         serie++;
+        echecs.clear();
         synchroniser();
+    }
+
+    /** Un joueur signale que le morceau est refusé chez lui. À la moitié des joueurs présents, on passe au suivant. */
+    public void signalerEchec(ServerPlayer joueur, int serieRefusee) {
+        if (courant == null || pause || serieRefusee != serie || !(level instanceof ServerLevel monde)) return;
+        echecs.add(joueur.getUUID());
+        List<ServerPlayer> autour = monde.getPlayers(p -> p.distanceToSqr(worldPosition.getCenter()) < (double) rayon * rayon);
+        long touches = autour.stream().filter(p -> echecs.contains(p.getUUID())).count();
+        if (touches == 0 || touches * 2 < autour.size()) return;
+        Component texte = Component.literal("« " + courant.titre() + " » est refusé" + (courant.duRoyaume() ? "" : " par YouTube")
+                + (file.isEmpty() ? "." : ", morceau suivant…")).withStyle(ChatFormatting.RED);
+        autour.forEach(p -> p.displayClientMessage(texte, true));
+        CitizenMusique.LOG.warn("Harpe {} : « {} » ({}) refusé chez les joueurs, on passe.", worldPosition.toShortString(), courant.nom(), courant.id());
+        suivant(false);
     }
 
     public void arreter() {

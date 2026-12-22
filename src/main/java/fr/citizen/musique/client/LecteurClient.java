@@ -4,13 +4,13 @@ import fr.citizen.musique.CitizenMusique;
 import fr.citizen.musique.Config;
 import fr.citizen.musique.HarpeBlockEntity;
 import fr.citizen.musique.Morceau;
-import net.minecraft.ChatFormatting;
+import fr.citizen.musique.Reseau;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.io.InputStream;
 import java.util.HashMap;
@@ -102,20 +102,20 @@ final class LecteurClient {
                     // On vise un peu plus loin que la position actuelle, le temps que le morceau charge.
                     debut = attendu <= 0 ? 0 : attendu + 2500;
                     if (debut >= morceau.dureeMs() - 1500) { abandon = true; return; }
-                    ouverture = MoteurAudio.ouvrir(morceau.id(), debut);
+                    ouverture = MoteurAudio.ouvrir(morceau, Config.SITE.get(), debut);
                 }
                 if (!ouverture.isDone()) return;
                 try {
                     flux = new FluxAudio(ouverture.join(), debut);
                 } catch (RuntimeException e) {
-                    echec(mc, MoteurAudio.message(e));
+                    echec(MoteurAudio.detail(e));
                 }
                 ouverture = null;
                 return;
             }
 
             flux.remplir();
-            if (flux.erreur() != null) { echec(mc, flux.erreur()); return; }
+            if (flux.erreur() != null) { echec(flux.erreur()); return; }
 
             if (son == null) {
                 long retard = attendu - flux.positionMs();
@@ -149,17 +149,16 @@ final class LecteurClient {
                     pos.getZ() + 0.2 + r.nextDouble() * 0.6, r.nextInt(25) / 24.0, 0, 0);
         }
 
-        private void echec(Minecraft mc, String raison) {
+        private void echec(String raison) {
             CitizenMusique.LOG.warn("Lecture impossible de « {} » ({}) : {}", morceau.nom(), morceau.id(), raison);
             relancer(60);
-            if (abandon && mc.player != null) {
-                mc.player.displayClientMessage(Component.literal("Impossible de lire « " + morceau.titre() + " »").withStyle(ChatFormatting.RED), true);
-            }
+            // Le serveur décide : il passe au morceau suivant si la moitié des joueurs présents est touchée.
+            if (abandon) PacketDistributor.sendToServer(new Reseau.Action(pos, Reseau.ECHEC, serie));
         }
 
         private void relancer(int delai) {
             fermer();
-            if (++essais >= 4) abandon = true;
+            if (++essais >= 3) abandon = true;
             attendre = delai * essais;
         }
 

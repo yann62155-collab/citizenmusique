@@ -12,6 +12,7 @@ import com.sedmelluq.discord.lavaplayer.track.AudioReference;
 import com.sedmelluq.discord.lavaplayer.track.AudioTrack;
 import com.sedmelluq.discord.lavaplayer.track.AudioTrackEndReason;
 import com.sedmelluq.discord.lavaplayer.track.playback.AudioFrame;
+import com.sedmelluq.discord.lavaplayer.source.http.HttpAudioSourceManager;
 import dev.lavalink.youtube.YoutubeAudioSourceManager;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -38,6 +39,8 @@ import java.util.regex.Pattern;
  * Moteur audio, chargé à part du jeu. Deux opérations :
  * <ul>
  *   <li>« resoudre »(texte, max) → liste de {id, titre, auteur, duréeMs, source}</li>
+ *   <li>« bibliotheque »(site) → liste de {id, titre, artiste, duréeMs, dossier} déposée sur le site du royaume</li>
+ *   <li>« ouvrirSite »(adresse, débutMs) → même flux que « ouvrir », pour un MP3 du site</li>
  *   <li>« ouvrir »(id, débutMs) → flux PCM mono 48 kHz 16 bits petit-boutiste, non bloquant</li>
  * </ul>
  * Spotify et Deezer protègent leur son : on y lit seulement titre et artiste,
@@ -69,6 +72,7 @@ public final class Moteur implements BiFunction<String, Object[], Object> {
         lecteurs.setFrameBufferDuration(8000);
         lecteurs.setPlayerCleanupThreshold(120_000);
         lecteurs.registerSourceManager(new YoutubeAudioSourceManager());
+        lecteurs.registerSourceManager(new HttpAudioSourceManager());
     }
 
     @Override
@@ -79,6 +83,8 @@ public final class Moteur implements BiFunction<String, Object[], Object> {
         try {
             return switch (operation) {
                 case "resoudre" -> resoudre((String) a[0], (Integer) a[1]);
+                case "bibliotheque" -> bibliotheque((String) a[0]);
+                case "ouvrirSite" -> ouvrirSite((String) a[0], (Long) a[1]);
                 case "ouvrir" -> ouvrir((String) a[0], (Long) a[1]);
                 default -> throw new IllegalArgumentException(operation);
             };
@@ -95,12 +101,18 @@ public final class Moteur implements BiFunction<String, Object[], Object> {
     }
 
     private static String francais(FriendlyException e) {
-        String m = String.valueOf(e.getMessage());
+        StringBuilder d = new StringBuilder(String.valueOf(e.getMessage()));
+        for (Throwable c = e.getCause(); c != null; c = c.getCause()) d.append("\n  cause : ").append(c);
+        return court(d.toString()) + "\n" + d;
+    }
+
+    /** Première ligne lisible par le joueur ; le texte d'origine suit pour le journal. */
+    private static String court(String m) {
         String b = m.toLowerCase();
-        if (b.contains("sign in") || b.contains("login") || b.contains("bot")) return "YouTube refuse la lecture pour le moment";
-        if (b.contains("age")) return "Morceau soumis à une limite d'âge";
+        if (b.contains("sign in") || b.contains("requires login") || b.contains("not a bot")) return "YouTube refuse la lecture pour le moment";
+        if (b.contains("age verification") || b.contains("age-restricted")) return "Morceau soumis à une limite d'âge";
         if (b.contains("unavailable") || b.contains("private") || b.contains("not available")) return "Morceau indisponible";
-        return "YouTube : " + m;
+        return "Lecture impossible";
     }
 
     // ------------------------------------------------------------------ liens
@@ -257,11 +269,39 @@ public final class Moteur implements BiFunction<String, Object[], Object> {
         return l;
     }
 
+    // ------------------------------------------------------------------ site du royaume
+
+    private List<Object[]> bibliotheque(String site) throws IOException, InterruptedException {
+        HttpResponse<String> r = page(site + "/api/musiques.php");
+        if (r.statusCode() != 200) throw new IllegalStateException("Le site du royaume ne répond pas\nHTTP " + r.statusCode());
+        List<Object[]> l = new ArrayList<>();
+        JSONArray t;
+        try {
+            t = new JSONObject(r.body()).getJSONArray("morceaux");
+        } catch (org.json.JSONException e) {
+            throw new IllegalStateException("La page des musiques n'est pas encore sur le site\n" + e.getMessage());
+        }
+        for (int i = 0; i < t.length(); i++) {
+            JSONObject m = t.getJSONObject(i);
+            l.add(new Object[]{m.getString("id"), m.getString("titre"), m.optString("artiste"), (int) m.optLong("duree"), m.optString("dossier", "Divers")});
+        }
+        return l;
+    }
+
+    private InputStream ouvrirSite(String adresse, long debutMs) {
+        if (!(charger(adresse) instanceof AudioTrack piste)) throw new IllegalStateException("Musique introuvable sur le site\n" + adresse);
+        return lancer(piste, debutMs);
+    }
+
     // ------------------------------------------------------------------ lecture
 
     private InputStream ouvrir(String id, long debutMs) {
         if (!id.matches("[\\w-]{11}")) throw new IllegalStateException("Identifiant invalide");
         if (!(charger(id) instanceof AudioTrack piste)) throw new IllegalStateException("Morceau introuvable");
+        return lancer(piste, debutMs);
+    }
+
+    private InputStream lancer(AudioTrack piste, long debutMs) {
         if (debutMs > 0) piste.setPosition(debutMs);
         AudioPlayer lecteur = lecteurs.createPlayer();
         Flux f = new Flux(lecteur);

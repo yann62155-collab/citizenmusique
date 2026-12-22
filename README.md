@@ -11,7 +11,10 @@ On colle un lien, et tous les joueurs autour entendent la même musique au même
 
 ## Jouer de la musique
 
-Clic droit sur la harpe, puis coller :
+Clic droit sur la harpe. La liste **Musiques du royaume** montre les MP3 déposés sur le site (citizenrp.fr/staff/musique/) :
+un clic les ajoute, et le champ du haut filtre la liste. C'est la source la plus fiable.
+
+On peut aussi coller :
 
 - un lien **YouTube** (vidéo ou playlist) ;
 - un lien **Spotify** ou **Deezer** (titre, album ou playlist) ;
@@ -30,14 +33,15 @@ Le bouton **Verrou** réserve la harpe à celui qui l'a posée et au staff.
 
 ## Réglages
 
-`<monde>/serverconfig/citizenmusique-server.toml` : `rayon` (32 blocs), `file_max` (30), `duree_max_minutes` (15), `reserve_staff` (non).
+`config/citizenmusique-server.toml` : `site` (adresse du site des musiques), `rayon` (32 blocs), `file_max` (30), `duree_max_minutes` (15), `reserve_staff` (non).
 
 ## Fonctionnement
 
 - Le serveur ne transporte aucun son : il tient la file et l'horloge. Aucun port à ouvrir.
-- Chaque joueur lit le morceau avec sa propre connexion. Seul un identifiant YouTube circule, jamais une adresse libre.
+- Chaque joueur lit le morceau avec sa propre connexion. Seul un identifiant circule, jamais une adresse libre.
 - À installer sur le serveur **et** chez les joueurs.
-- La lecture YouTube n'est pas officielle : si YouTube change et que tout se coupe, augmenter `youtube_version` dans `gradle.properties` et recompiler.
+- Un morceau refusé chez au moins la moitié des joueurs présents est passé automatiquement.
+- La lecture YouTube n'est pas officielle : elle peut être refusée à tout moment. L'erreur complète est dans le journal du joueur. Sinon : si YouTube change et que tout se coupe, augmenter `youtube_version` dans `gradle.properties` et recompiler.
 
 ## Modèle 3D
 

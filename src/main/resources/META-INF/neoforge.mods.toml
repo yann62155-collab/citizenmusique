@@ -4,7 +4,7 @@ license = "All Rights Reserved"
 
 [[mods]]
 modId = "citizenmusique"
-version = "1.0.2"
+version = "1.1.0"
 displayName = "Citizen Musique"
 authors = "Ishawakiii"
 credits = "Lecture audio : lavaplayer (Apache 2.0) et youtube-source (MIT), Lavalink Devs"

@@ -54,16 +54,36 @@ final class MoteurAudio {
         }, TRAVAIL);
     }
 
+    /** Musiques déposées sur le site : {id, titre, artiste, durée, dossier}. */
+    static CompletableFuture<List<Piste>> bibliotheque(String site) {
+        return preparer().thenApplyAsync(m -> {
+            List<Piste> l = new ArrayList<>();
+            for (Object o : (List<?>) m.apply("bibliotheque", new Object[]{site})) {
+                Object[] c = (Object[]) o;
+                l.add(new Piste((String) c[4], Morceau.de((String) c[0], (String) c[1], (String) c[2], (Integer) c[3], Morceau.ROYAUME)));
+            }
+            return l;
+        }, TRAVAIL);
+    }
+
+    record Piste(String dossier, Morceau morceau) {}
+
     /** Ouvre un morceau : flux PCM mono 48 kHz 16 bits, non bloquant (0 octet = pas encore prêt). */
-    static CompletableFuture<InputStream> ouvrir(String id, long debutMs) {
-        return preparer().thenApplyAsync(m -> (InputStream) m.apply("ouvrir", new Object[]{id, debutMs}), TRAVAIL);
+    static CompletableFuture<InputStream> ouvrir(Morceau morceau, String site, long debutMs) {
+        String cible = morceau.duRoyaume() ? site + "/musiques/" + morceau.id() + ".mp3" : morceau.id();
+        return preparer().thenApplyAsync(m -> (InputStream) m.apply(morceau.duRoyaume() ? "ouvrirSite" : "ouvrir", new Object[]{cible, debutMs}), TRAVAIL);
     }
 
     static void enFond(Runnable r) {
         TRAVAIL.execute(r);
     }
 
+    /** Message court pour le joueur (première ligne) ; le détail complet part dans le journal. */
     static String message(Throwable e) {
+        return detail(e).lines().findFirst().orElse("Erreur inconnue");
+    }
+
+    static String detail(Throwable e) {
         Throwable c = e;
         while (c.getCause() != null && (c instanceof java.util.concurrent.CompletionException || c.getMessage() == null)) c = c.getCause();
         return c.getMessage() == null ? c.getClass().getSimpleName() : c.getMessage();

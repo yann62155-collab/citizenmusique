@@ -8,11 +8,13 @@ import net.minecraft.network.codec.StreamCodec;
 import java.util.regex.Pattern;
 
 /**
- * Un morceau de la file. Seul l'identifiant YouTube (11 caractères) circule : une harpe ne peut
- * donc jamais faire ouvrir une adresse quelconque aux autres joueurs.
+ * Un morceau de la file. Seul un identifiant de 11 caractères circule (YouTube ou site du royaume) :
+ * une harpe ne peut donc jamais faire ouvrir une adresse quelconque aux autres joueurs.
  */
 public record Morceau(String id, String titre, String auteur, int dureeMs, String source) {
 
+    /** Source des morceaux déposés sur le site du royaume. */
+    public static final String ROYAUME = "Royaume";
     private static final Pattern ID = Pattern.compile("[A-Za-z0-9_-]{11}");
 
     public static final StreamCodec<ByteBuf, Morceau> STREAM_CODEC = StreamCodec.composite(
@@ -51,6 +53,8 @@ public record Morceau(String id, String titre, String auteur, int dureeMs, Strin
     public static Morceau depuisTag(CompoundTag t) {
         return new Morceau(t.getString("id"), t.getString("titre"), t.getString("auteur"), t.getInt("duree"), t.getString("source"));
     }
+
+    public boolean duRoyaume() { return ROYAUME.equals(source); }
 
     public String nom() {
         return auteur.isEmpty() ? titre : titre + " — " + auteur;

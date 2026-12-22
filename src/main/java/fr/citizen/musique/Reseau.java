@@ -23,7 +23,7 @@ public final class Reseau {
 
     private Reseau() {}
 
-    public static final int SUIVANT = 0, PAUSE = 1, ARRETER = 2, BOUCLE = 3, VERROU = 4, VOLUME = 5, RETIRER = 6;
+    public static final int SUIVANT = 0, PAUSE = 1, ARRETER = 2, BOUCLE = 3, VERROU = 4, VOLUME = 5, RETIRER = 6, ECHEC = 7;
     public static final int LOT_MAX = 30;
     private static final Map<UUID, Long> DERNIER_AJOUT = new HashMap<>();
 
@@ -94,6 +94,12 @@ public final class Reseau {
     private static void surAction(Action p, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
             if (!(ctx.player() instanceof ServerPlayer joueur)) return;
+            if (p.action() == ECHEC) { // vient de tout joueur à portée d'oreille, pas seulement de celui qui pilote
+                int r = Config.RAYON.get() + 12;
+                if (joueur.distanceToSqr(p.pos().getCenter()) < r * r
+                        && joueur.serverLevel().getBlockEntity(p.pos()) instanceof HarpeBlockEntity cible) cible.signalerEchec(joueur, p.valeur());
+                return;
+            }
             HarpeBlockEntity h = harpe(joueur, p.pos());
             if (h == null) return;
             switch (p.action()) {
