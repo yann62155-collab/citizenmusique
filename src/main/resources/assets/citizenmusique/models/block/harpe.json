@@ -1,0 +1,18 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:obj",
+  "model": "citizenmusique:models/block/harpe.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "ambientocclusion": false,
+  "textures": {
+    "bois": "citizenmusique:block/harpe_bois",
+    "grave": "citizenmusique:block/harpe_grave",
+    "table": "citizenmusique:block/harpe_table",
+    "or": "citizenmusique:block/harpe_or",
+    "gemmes": "citizenmusique:block/harpe_gemmes",
+    "cordes": "citizenmusique:block/harpe_cordes",
+    "particle": "citizenmusique:block/harpe_bois"
+  }
+}

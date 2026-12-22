@@ -1,0 +1,24 @@
+newmtl bois
+Kd 1.0 1.0 1.0
+map_Kd #bois
+
+newmtl grave
+Kd 1.0 1.0 1.0
+map_Kd #grave
+
+newmtl table
+Kd 1.0 1.0 1.0
+map_Kd #table
+
+newmtl or
+Kd 1.0 1.0 1.0
+map_Kd #or
+
+newmtl gemmes
+Kd 1.0 1.0 1.0
+map_Kd #gemmes
+
+newmtl cordes
+Kd 1.0 1.0 1.0
+map_Kd #cordes
+

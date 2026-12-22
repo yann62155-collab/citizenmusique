@@ -1,0 +1,58 @@
+{
+  "variants": {
+    "facing=north,half=lower,joue=false": {
+      "model": "citizenmusique:block/harpe"
+    },
+    "facing=north,half=lower,joue=true": {
+      "model": "citizenmusique:block/harpe_joue"
+    },
+    "facing=north,half=upper,joue=false": {
+      "model": "citizenmusique:block/harpe_haut"
+    },
+    "facing=north,half=upper,joue=true": {
+      "model": "citizenmusique:block/harpe_haut"
+    },
+    "facing=east,half=lower,joue=false": {
+      "model": "citizenmusique:block/harpe",
+      "y": 90
+    },
+    "facing=east,half=lower,joue=true": {
+      "model": "citizenmusique:block/harpe_joue",
+      "y": 90
+    },
+    "facing=east,half=upper,joue=false": {
+      "model": "citizenmusique:block/harpe_haut"
+    },
+    "facing=east,half=upper,joue=true": {
+      "model": "citizenmusique:block/harpe_haut"
+    },
+    "facing=south,half=lower,joue=false": {
+      "model": "citizenmusique:block/harpe",
+      "y": 180
+    },
+    "facing=south,half=lower,joue=true": {
+      "model": "citizenmusique:block/harpe_joue",
+      "y": 180
+    },
+    "facing=south,half=upper,joue=false": {
+      "model": "citizenmusique:block/harpe_haut"
+    },
+    "facing=south,half=upper,joue=true": {
+      "model": "citizenmusique:block/harpe_haut"
+    },
+    "facing=west,half=lower,joue=false": {
+      "model": "citizenmusique:block/harpe",
+      "y": 270
+    },
+    "facing=west,half=lower,joue=true": {
+      "model": "citizenmusique:block/harpe_joue",
+      "y": 270
+    },
+    "facing=west,half=upper,joue=false": {
+      "model": "citizenmusique:block/harpe_haut"
+    },
+    "facing=west,half=upper,joue=true": {
+      "model": "citizenmusique:block/harpe_haut"
+    }
+  }
+}

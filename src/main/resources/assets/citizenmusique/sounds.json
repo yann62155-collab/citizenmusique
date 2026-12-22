@@ -1,0 +1,11 @@
+{
+  "flux": {
+    "subtitle": "subtitles.citizenmusique.harpe",
+    "sounds": [
+      {
+        "name": "citizenmusique:flux",
+        "stream": true
+      }
+    ]
+  }
+}

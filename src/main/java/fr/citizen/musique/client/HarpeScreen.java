@@ -1,0 +1,250 @@
+package fr.citizen.musique.client;
+
+import fr.citizen.musique.Config;
+import fr.citizen.musique.HarpeBlockEntity;
+import fr.citizen.musique.Morceau;
+import fr.citizen.musique.Reseau;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractSliderButton;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.lwjgl.glfw.GLFW;
+
+import java.util.List;
+import java.util.function.IntConsumer;
+
+/** Pupitre de la harpe : coller un lien, gérer la file, régler le volume. */
+public class HarpeScreen extends Screen {
+
+    private static final int NOIR = 0xFF15110D, OR = 0xFFB8933F, OR_CLAIR = 0xFFE3C27A, ROUGE = 0xFF6E1A1A;
+    private static final int PARCHEMIN = 0xFFE6D5AC, PARCHEMIN_SOMBRE = 0xFFC9B27E, ENCRE = 0xFF3B2A1A, ERREUR = 0xFFE07060;
+    private static final int L = 320, H = 226, LIGNES = 5, HAUT_LIGNE = 12;
+
+    private final BlockPos pos;
+    private int x0, y0;
+    private EditBox champ;
+    private Button ajouter, pause, suivant, arreter, boucle, verrou;
+    private String saisie = "";
+    private String etat = "Lien YouTube, Spotify ou Deezer, ou nom d'une chanson";
+    private boolean etatErreur;
+    private boolean recherche;
+    private int defilement;
+
+    public HarpeScreen(BlockPos pos) {
+        super(Component.literal("Harpe royale"));
+        this.pos = pos;
+    }
+
+    private HarpeBlockEntity harpe() {
+        return minecraft != null && minecraft.level != null && minecraft.level.getBlockEntity(pos) instanceof HarpeBlockEntity h ? h : null;
+    }
+
+    @Override
+    protected void init() {
+        x0 = (width - L) / 2;
+        y0 = (height - H) / 2;
+        champ = new EditBox(font, x0 + 10, y0 + 24, L - 96, 18, Component.literal("Lien"));
+        champ.setMaxLength(300);
+        champ.setValue(saisie);
+        champ.setResponder(v -> saisie = v);
+        addRenderableWidget(champ);
+        setInitialFocus(champ);
+        ajouter = bouton("Ajouter", x0 + L - 82, y0 + 23, 72, this::ajouter);
+
+        int by = y0 + 98;
+        pause = bouton("Pause", x0 + 10, by, 58, () -> action(Reseau.PAUSE, 0));
+        suivant = bouton("Suivant", x0 + 70, by, 58, () -> action(Reseau.SUIVANT, 0));
+        arreter = bouton("Arrêter", x0 + 130, by, 58, () -> action(Reseau.ARRETER, 0));
+        boucle = bouton("Boucle", x0 + 190, by, 58, () -> action(Reseau.BOUCLE, 0));
+        verrou = bouton("Verrou", x0 + 250, by, 60, () -> action(Reseau.VERROU, 0));
+
+        HarpeBlockEntity h = harpe();
+        addRenderableWidget(new Reglage(x0 + 10, y0 + H - 28, 148, "Harpe", h == null ? 80 : h.volume(), v -> { }, v -> action(Reseau.VOLUME, v)));
+        addRenderableWidget(new Reglage(x0 + 162, y0 + H - 28, 148, "Mon volume", Config.MON_VOLUME.get(), Config.MON_VOLUME::set, v -> Config.CLIENT_SPEC.save()));
+        tick();
+    }
+
+    private Button bouton(String texte, int x, int y, int l, Runnable r) {
+        return addRenderableWidget(Button.builder(Component.literal(texte), b -> r.run()).bounds(x, y, l, 20).build());
+    }
+
+    private void action(int a, int v) {
+        PacketDistributor.sendToServer(new Reseau.Action(pos, a, v));
+    }
+
+    private void ajouter() {
+        String texte = saisie.strip();
+        HarpeBlockEntity h = harpe();
+        if (texte.isEmpty() || recherche || h == null) return;
+        recherche = true;
+        dire("Recherche du morceau…", false);
+        MoteurAudio.resoudre(texte, Reseau.LOT_MAX).whenComplete((l, e) -> minecraft.execute(() -> {
+            recherche = false;
+            if (e != null) {
+                dire(MoteurAudio.message(e), true);
+            } else if (l.isEmpty()) {
+                dire("Aucun morceau trouvé.", true);
+            } else {
+                PacketDistributor.sendToServer(new Reseau.Ajouter(pos, l));
+                dire(l.size() == 1 ? "Trouvé : " + l.get(0).nom() : l.size() + " morceaux trouvés", false);
+                saisie = "";
+                champ.setValue("");
+            }
+        }));
+    }
+
+    private void dire(String texte, boolean erreur) {
+        etat = texte;
+        etatErreur = erreur;
+    }
+
+    @Override
+    public void tick() {
+        HarpeBlockEntity h = harpe();
+        if (h == null || minecraft.player == null || minecraft.player.distanceToSqr(pos.getCenter()) > 100) {
+            onClose();
+            return;
+        }
+        boolean ok = h.peutPiloter(minecraft.player);
+        boolean joue = h.courant() != null;
+        ajouter.active = ok && !recherche;
+        pause.active = suivant.active = arreter.active = ok && joue;
+        boucle.active = ok;
+        verrou.active = h.gere(minecraft.player);
+        pause.setMessage(Component.literal(h.enPause() ? "Reprendre" : "Pause"));
+        boucle.setMessage(Component.literal(h.boucle() ? "Boucle ✔" : "Boucle"));
+        verrou.setMessage(Component.literal(h.verrou() ? "Verrou ✔" : "Verrou"));
+        defilement = Math.max(0, Math.min(defilement, h.file().size() - LIGNES));
+    }
+
+    @Override
+    public void renderBackground(GuiGraphics g, int mx, int my, float pt) {
+        super.renderBackground(g, mx, my, pt);
+        g.fill(x0, y0, x0 + L, y0 + H, OR);
+        g.fill(x0 + 1, y0 + 1, x0 + L - 1, y0 + H - 1, NOIR);
+        g.fill(x0 + 3, y0 + 3, x0 + L - 3, y0 + H - 3, OR);
+        g.fill(x0 + 4, y0 + 4, x0 + L - 4, y0 + H - 4, NOIR);
+        g.fill(x0 + 4, y0 + 4, x0 + L - 4, y0 + 18, ROUGE);
+        g.fill(x0 + 4, y0 + 18, x0 + L - 4, y0 + 19, OR);
+        parchemin(g, x0 + 10, y0 + 58, L - 20, 36);
+        parchemin(g, x0 + 10, y0 + 124, L - 20, LIGNES * HAUT_LIGNE + 6);
+    }
+
+    private static void parchemin(GuiGraphics g, int x, int y, int l, int h) {
+        g.fill(x - 1, y - 1, x + l + 1, y + h + 1, OR);
+        g.fill(x, y, x + l, y + h, PARCHEMIN);
+        g.fill(x, y + h - 2, x + l, y + h, PARCHEMIN_SOMBRE);
+    }
+
+    @Override
+    public void render(GuiGraphics g, int mx, int my, float pt) {
+        super.render(g, mx, my, pt);
+        g.drawCenteredString(font, title, x0 + L / 2, y0 + 7, OR_CLAIR);
+        g.drawString(font, couper(etat, L - 20), x0 + 10, y0 + 46, etatErreur ? ERREUR : OR_CLAIR, false);
+        HarpeBlockEntity h = harpe();
+        if (h == null) return;
+
+        Morceau m = h.courant();
+        if (m == null) {
+            g.drawString(font, "La harpe est silencieuse.", x0 + 16, y0 + 71, ENCRE, false);
+        } else {
+            long t = Math.max(0, Math.min(m.dureeMs(), h.positionEstimee()));
+            g.drawString(font, couper(m.titre(), L - 32), x0 + 16, y0 + 62, ENCRE, false);
+            g.drawString(font, couper(m.auteur() + "  [" + m.source() + "]", L - 120), x0 + 16, y0 + 73, 0xFF7A5A33, false);
+            String temps = duree(t) + " / " + duree(m.dureeMs());
+            g.drawString(font, temps, x0 + L - 16 - font.width(temps), y0 + 73, ENCRE, false);
+            int bl = L - 32;
+            g.fill(x0 + 16, y0 + 85, x0 + 16 + bl, y0 + 88, PARCHEMIN_SOMBRE);
+            g.fill(x0 + 16, y0 + 85, x0 + 16 + (int) (bl * t / m.dureeMs()), y0 + 88, ROUGE);
+        }
+
+        List<Morceau> file = h.file();
+        if (file.isEmpty()) g.drawString(font, "Aucun morceau en attente.", x0 + 16, y0 + 129, 0xFF7A5A33, false);
+        for (int i = 0; i < LIGNES && i + defilement < file.size(); i++) {
+            Morceau q = file.get(i + defilement);
+            int y = y0 + 128 + i * HAUT_LIGNE;
+            boolean survol = mx >= x0 + 10 && mx < x0 + L - 10 && my >= y - 2 && my < y - 2 + HAUT_LIGNE;
+            if (survol) g.fill(x0 + 10, y - 2, x0 + L - 10, y - 2 + HAUT_LIGNE, PARCHEMIN_SOMBRE);
+            g.drawString(font, couper((i + defilement + 1) + ". " + q.nom(), L - 86), x0 + 16, y, ENCRE, false);
+            String d = duree(q.dureeMs());
+            g.drawString(font, d, x0 + L - 34 - font.width(d), y, ENCRE, false);
+            g.drawString(font, "✕", x0 + L - 24, y, ROUGE, false);
+        }
+    }
+
+    private String couper(String s, int l) {
+        return font.width(s) <= l ? s : font.plainSubstrByWidth(s, l - font.width("…")) + "…";
+    }
+
+    private static String duree(long ms) {
+        long s = ms / 1000;
+        return s / 60 + ":" + (s % 60 < 10 ? "0" : "") + s % 60;
+    }
+
+    @Override
+    public boolean mouseClicked(double mx, double my, int b) {
+        HarpeBlockEntity h = harpe();
+        if (b == 0 && h != null && mx >= x0 + L - 30 && mx < x0 + L - 10 && my >= y0 + 126 && my < y0 + 126 + LIGNES * HAUT_LIGNE) {
+            int i = (int) ((my - y0 - 126) / HAUT_LIGNE) + defilement;
+            if (i < h.file().size()) {
+                action(Reseau.RETIRER, i);
+                return true;
+            }
+        }
+        return super.mouseClicked(mx, my, b);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mx, double my, double dx, double dy) {
+        HarpeBlockEntity h = harpe();
+        if (h != null && h.file().size() > LIGNES) {
+            defilement = Math.max(0, Math.min(h.file().size() - LIGNES, defilement - (int) Math.signum(dy)));
+            return true;
+        }
+        return super.mouseScrolled(mx, my, dx, dy);
+    }
+
+    @Override
+    public boolean keyPressed(int touche, int scan, int mods) {
+        if (champ.isFocused() && ajouter.active && (touche == GLFW.GLFW_KEY_ENTER || touche == GLFW.GLFW_KEY_KP_ENTER)) {
+            ajouter();
+            return true;
+        }
+        return super.keyPressed(touche, scan, mods);
+    }
+
+    @Override
+    public boolean isPauseScreen() { return false; }
+
+    /** Curseur 0-100 %, qui n'envoie la valeur qu'au relâchement. */
+    private static final class Reglage extends AbstractSliderButton {
+        private final String nom;
+        private final IntConsumer direct, fin;
+
+        Reglage(int x, int y, int l, String nom, int valeur, IntConsumer direct, IntConsumer fin) {
+            super(x, y, l, 20, Component.empty(), valeur / 100.0);
+            this.nom = nom;
+            this.direct = direct;
+            this.fin = fin;
+            updateMessage();
+        }
+
+        private int pourcent() { return (int) Math.round(value * 100); }
+
+        @Override
+        protected void updateMessage() { setMessage(Component.literal(nom + " : " + pourcent() + " %")); }
+
+        @Override
+        protected void applyValue() { direct.accept(pourcent()); }
+
+        @Override
+        public void onRelease(double mx, double my) {
+            super.onRelease(mx, my);
+            fin.accept(pourcent());
+        }
+    }
+}

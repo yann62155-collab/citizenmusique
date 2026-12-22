@@ -1,0 +1,24 @@
+newmtl bois
+Kd 1.0 1.0 1.0
+map_Kd textures/harpe_bois.png
+
+newmtl grave
+Kd 1.0 1.0 1.0
+map_Kd textures/harpe_grave.png
+
+newmtl table
+Kd 1.0 1.0 1.0
+map_Kd textures/harpe_table.png
+
+newmtl or
+Kd 1.0 1.0 1.0
+map_Kd textures/harpe_or.png
+
+newmtl gemmes
+Kd 1.0 1.0 1.0
+map_Kd textures/harpe_gemmes.png
+
+newmtl cordes
+Kd 1.0 1.0 1.0
+map_Kd textures/harpe_cordes.png
+

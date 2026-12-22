@@ -1,0 +1,66 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev' version '2.0.78'
+}
+
+version = mod_version
+group = mod_group_id
+base { archivesName = mod_id }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+repositories {
+    mavenCentral()
+    maven {
+        url = 'https://maven.lavalink.dev/releases'
+        content { includeGroup 'dev.lavalink.youtube' }
+    }
+}
+
+// Le moteur audio est compile a part : ses bibliotheques sont chargees dans un espace isole
+// chez le joueur, elles ne peuvent donc pas entrer en conflit avec les autres mods.
+sourceSets { moteur }
+
+neoForge {
+    // Resout exactement net.neoforged:neoforge:21.1.215
+    version = project.neo_version
+    runs {
+        client { client() }
+        server { server(); programArguments.add('--nogui') }
+    }
+    mods {
+        "${mod_id}" { sourceSet sourceSets.main }
+    }
+}
+
+dependencies {
+    moteurImplementation "dev.arbjerg:lavaplayer:${lavaplayer_version}"
+    moteurImplementation "dev.lavalink.youtube:v2:${youtube_version}"
+    moteurImplementation 'org.json:json:20240303'
+    moteurRuntimeOnly 'org.slf4j:slf4j-nop:2.0.7'
+}
+
+def moteurJar = tasks.register('moteurJar', Jar) {
+    from sourceSets.moteur.output
+    archiveFileName = 'citizen-moteur.jar'
+    destinationDirectory = layout.buildDirectory.dir('moteur-jar')
+}
+
+def dossierMoteur = layout.buildDirectory.dir('moteur')
+
+def emballerMoteur = tasks.register('emballerMoteur', Sync) {
+    from moteurJar
+    from configurations.moteurRuntimeClasspath
+    into dossierMoteur.map { it.dir('moteur') }
+    doLast {
+        def fichiers = destinationDir.listFiles().findAll { it.name.endsWith('.jar') }.sort { it.name }
+        new File(destinationDir, 'index.txt').text = fichiers.collect { "${it.length()} ${it.name}" }.join('\n') + '\n'
+    }
+}
+
+processResources {
+    dependsOn emballerMoteur
+    from dossierMoteur
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release = 21 }
