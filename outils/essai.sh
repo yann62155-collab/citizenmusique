@@ -37,4 +37,5 @@ xdotool mousemove 640 400; W=$(xdotool search --name Minecraft | head -1); [ -n 
 xdotool click 3; sleep 6; import -window root essai/3_pupitre.png
 xdotool key Escape; sleep 2; xdotool key e; sleep 4; import -window root essai/4_inventaire.png
 echo '=== client'; grep -iE 'citizenmusique|citizen musique|crash|Exception|Dev joined|sound' essai/client.log | head -60
+montage essai/*.png -tile 2x2 -geometry 960x600+2+2 -quality 78 essai/planche.jpg; echo IMG_DEBUT; base64 -w 4000 essai/planche.jpg; echo IMG_FIN
 cp -r run/crash-reports essai/ 2>/dev/null; pkill -KILL java; true

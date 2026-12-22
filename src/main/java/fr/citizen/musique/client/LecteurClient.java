@@ -127,6 +127,7 @@ final class LecteurClient {
                     son = new SonHarpe(flux, pos, gain);
                     lance = ticks;
                     mc.getSoundManager().play(son);
+                    CitizenMusique.LOG.info("Lecture de « {} » à {} s", morceau.nom(), flux.positionMs() / 1000);
                 }
                 return;
             }
